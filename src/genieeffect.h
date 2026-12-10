@@ -95,7 +95,11 @@ private:
     int m_debugFrames = 0;
     bool m_debugDumped = false;
     bool m_exactQuality = false;
-    double m_meshPx = 12.0;
+    // Smooth-mesh cell size in device pixels: the measured performance/quality knee for large and
+    // HiDPI windows. 8 px is barely smoother but costs ~0.9 ms more per frame; 16-24 px are cheaper
+    // but visibly closer to the faceted exact mesh (docs/mesh-quality.png, tools/benchmark_gpu.sh).
+    static constexpr double s_defaultMeshPx = 12.0;
+    double m_meshPx = s_defaultMeshPx;
     QByteArray m_debugInfo;
 };
 
