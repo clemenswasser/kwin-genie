@@ -132,14 +132,6 @@ GenieEffect::GenieEffect()
         m_debugPanel = RectF(panel[0].toDouble(), panel[1].toDouble(), panel[2].toDouble(), panel[3].toDouble());
     }
     m_debugDump = qEnvironmentVariable("GENIE_DEBUG_DUMP");
-    if (qEnvironmentVariableIsSet("GENIE_QUALITY")) {
-        m_exactQuality = qEnvironmentVariable("GENIE_QUALITY") == QLatin1String("exact");
-    }
-    bool meshPxOk = false;
-    const double meshPx = qEnvironmentVariable("GENIE_MESH_PX").toDouble(&meshPxOk);
-    if (meshPxOk) {
-        m_meshPx = std::clamp(meshPx, 2.0, 64.0);
-    }
 }
 
 GenieEffect::~GenieEffect() = default;
@@ -152,8 +144,12 @@ bool GenieEffect::supported()
 void GenieEffect::reconfigure(ReconfigureFlags)
 {
     m_duration = animationTime(std::chrono::milliseconds(int(GENIE_DURATION * 1000)));
-    m_meshPx = 12.0;
-    m_exactQuality = false;
+    // Test/benchmark overrides, reapplied on every reconfigure: GENIE_QUALITY=exact renders the
+    // bit-identical Dock mesh, GENIE_MESH_PX overrides the smooth-mesh density.
+    m_exactQuality = qEnvironmentVariable("GENIE_QUALITY") == QLatin1String("exact");
+    bool meshPxOk = false;
+    const double meshPx = qEnvironmentVariable("GENIE_MESH_PX").toDouble(&meshPxOk);
+    m_meshPx = meshPxOk ? std::clamp(meshPx, 2.0, 64.0) : s_defaultMeshPx;
 }
 
 void GenieEffect::prePaintScreen(ScreenPrePaintData &data)
