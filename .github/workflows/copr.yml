@@ -1,0 +1,62 @@
+name: COPR
+
+# KWin plugins have no stable ABI and the package is pinned to the exact kwin-libs build it was
+# compiled against, so it must be rebuilt for every Fedora KWin update. The spec folds that KWin
+# build into Release: if COPR has no successful build of the resulting NVR yet, submit one.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if COPR already has this NVR
+        type: boolean
+        default: false
+
+concurrency: copr
+
+env:
+  COPR_PROJECT: clemens/kwin-genie
+  PACKAGE: kwin-effect-genie
+  SPEC: packaging/kwin-effect-genie.spec
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install tools
+        run: dnf -y install rpm-build rpmdevtools copr-cli kwin-devel jq
+
+      - uses: actions/checkout@v4
+
+      - name: Configure copr-cli
+        env:
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: |
+          mkdir -p ~/.config
+          printf '%s\n' "$COPR_CONFIG" > ~/.config/copr
+
+      - name: Check whether this KWin build is already packaged
+        id: check
+        run: |
+          nvr=$(rpmspec -q --srpm --qf '%{name}-%{version}-%{release}' "$SPEC")
+          built=$(copr-cli get-package "$COPR_PROJECT" --name "$PACKAGE" --with-latest-succeeded-build 2>/dev/null |
+              jq -r '.latest_succeeded_build.source_package.version // empty' || true)
+          echo "spec: $nvr, COPR: ${built:-none}"
+          if [ "$PACKAGE-$built" = "$nvr" ] && [ "${{ inputs.force }}" != true ]; then
+              echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+              echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build SRPM and submit to COPR
+        if: steps.check.outputs.build == 'true'
+        run: |
+          mkdir -p ~/rpmbuild/SOURCES
+          spectool -g -C ~/rpmbuild/SOURCES "$SPEC"
+          rpmbuild -bs "$SPEC"
+          copr-cli build "$COPR_PROJECT" ~/rpmbuild/SRPMS/*.src.rpm

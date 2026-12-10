@@ -15,7 +15,16 @@ Native KWin effect plugin reproducing the macOS Tahoe genie minimize/restore ani
 
 ## Install
 
-Needs `kwin-devel` (6.8), `extra-cmake-modules`, Qt 6 and KF6 CoreAddons development packages.
+On Fedora, from [COPR](https://copr.fedorainfracloud.org/coprs/clemens/kwin-genie/), rebuilt
+automatically for every KWin update:
+
+```sh
+sudo dnf copr enable clemens/kwin-genie
+sudo dnf install kwin-effect-genie
+```
+
+From source, with `kwin-devel` (6.8), `extra-cmake-modules`, Qt 6 and KF6 CoreAddons development
+packages:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -26,8 +35,7 @@ sudo cmake --install build
 Then select **Genie** in System Settings → Animations → Window minimize. KWin keeps an already
 loaded effect library mapped, so after reinstalling use `tools/reload_effect.sh` or log out and in.
 
-KWin plugins have no stable ABI: rebuild after every KWin update. On Fedora,
-`packaging/kwin-effect-genie.spec` builds an RPM pinned to the KWin build it was compiled against.
+KWin plugins have no stable ABI: a source install must be rebuilt after every KWin update.
 
 ## License
 
