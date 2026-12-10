@@ -40,6 +40,15 @@ jobs:
           mkdir -p ~/.config
           printf '%s\n' "$COPR_CONFIG" > ~/.config/copr
 
+      # COPR re-creates the SRPM in a minimal buildroot, and the spec cannot be parsed without
+      # kwin-devel: keep it in every chroot's buildroot, including chroots added by branching.
+      - name: Keep kwin-devel in the COPR buildroots
+        run: |
+          for chroot in $(curl -fsSL "https://copr.fedorainfracloud.org/api_3/project?ownername=${COPR_PROJECT%/*}&projectname=${COPR_PROJECT#*/}" |
+              jq -r '.chroot_repos | keys[]'); do
+              copr-cli edit-chroot "$COPR_PROJECT/$chroot" --packages kwin-devel
+          done
+
       - name: Check whether this KWin build is already packaged
         id: check
         run: |
