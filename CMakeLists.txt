@@ -53,6 +53,8 @@ if(BUILD_TESTING)
     target_include_directories(genie_scale_test PRIVATE src)
     add_test(NAME genie_scale_transform COMMAND genie_scale_test)
 
+    # The *_matrix tests render in an isolated headless KWin (no effect on the running session) and
+    # need OpenGL; exclude them with `ctest -E '_matrix$'` where none is available.
     add_test(NAME genie_target_matrix
         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/target_matrix.sh)
     set_tests_properties(genie_target_matrix PROPERTIES TIMEOUT 300)
