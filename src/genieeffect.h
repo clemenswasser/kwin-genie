@@ -89,6 +89,8 @@ private:
     std::vector<float> m_weights;
 
     double m_debugProgress = -1.0;
+    std::vector<double> m_debugProgressList;
+    int m_debugIndex = 0;
     RectF m_debugIcon;
     RectF m_debugPanel;
     QString m_debugDump;
