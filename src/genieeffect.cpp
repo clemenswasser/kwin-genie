@@ -118,10 +118,19 @@ GenieEffect::GenieEffect()
 
     setVertexSnappingMode(RenderGeometry::VertexSnappingMode::None);
 
-    bool ok = false;
-    const double p = qEnvironmentVariable("GENIE_DEBUG_PROGRESS").toDouble(&ok);
-    if (ok) {
-        m_debugProgress = std::clamp(p, 0.0, 1.0);
+    // GENIE_DEBUG_PROGRESS freezes the animation at one progress value, or at each value of a
+    // comma-separated list in turn: every value is dumped to GENIE_DEBUG_DUMP, where %1 is replaced
+    // by the zero-padded index of the value.
+    const QStringList progress = qEnvironmentVariable("GENIE_DEBUG_PROGRESS").split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (const QString &value : progress) {
+        bool ok = false;
+        const double p = value.toDouble(&ok);
+        if (ok) {
+            m_debugProgressList.push_back(std::clamp(p, 0.0, 1.0));
+        }
+    }
+    if (!m_debugProgressList.empty()) {
+        m_debugProgress = m_debugProgressList.front();
     }
     const QStringList icon = qEnvironmentVariable("GENIE_DEBUG_ICON").split(QLatin1Char(','));
     if (icon.size() == 4) {
@@ -175,12 +184,21 @@ bool GenieEffect::paintScreen(const RenderTarget &renderTarget, const RenderView
         const QSize size = renderTarget.size();
         QImage image(size, QImage::Format_RGBA8888);
         glReadPixels(0, 0, size.width(), size.height(), GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
-        image.save(m_debugDump);
-        QFile info(m_debugDump + QStringLiteral(".json"));
+        const QString path = m_debugDump.contains(QLatin1String("%1"))
+            ? m_debugDump.arg(m_debugIndex, 2, 10, QLatin1Char('0'))
+            : m_debugDump;
+        image.save(path);
+        QFile info(path + QStringLiteral(".json"));
         if (info.open(QIODevice::WriteOnly)) {
             info.write(m_debugInfo);
         }
-        m_debugDumped = true;
+        if (++m_debugIndex < int(m_debugProgressList.size())) {
+            m_debugProgress = m_debugProgressList[m_debugIndex];
+            m_debugInfo.clear();
+            m_debugFrames = 0;
+        } else {
+            m_debugDumped = true;
+        }
     }
     return ok;
 }
