@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Clemens Wasser
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Install the freshly built effect under a new plugin id and activate it in the running KWin.
+# A new id is needed because KWin keeps an already loaded library mapped under its file name.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 plug=/usr/lib64/qt6/plugins/kwin/effects/plugins
